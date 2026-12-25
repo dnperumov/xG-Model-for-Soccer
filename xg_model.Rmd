@@ -1,5 +1,6 @@
 ---
-title: "STOR 565 Project Outline"
+title: "Soccer Expected Goals (xG) Model"
+author: "Jarod Godwin, Dennis Perumov, Neo Zhu, Katie Dixon, and Rawad Nasrallah"
 output: pdf_document
 date: "2023-12-04"
 ---
@@ -8,16 +9,7 @@ date: "2023-12-04"
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-
-
-# Introduction
-
-## Description of Project
-### We are fitting an xG model
-### Describe the usefulness of xG
-### Give an overview of the process required to create an xG model
-
-
+Code for the xG models. See `xg_report.pdf` for the full write-up.
 # Exploratory Data Analysis
 
 ```{r, echo=FALSE, results="hide", message=FALSE, warning=FALSE}
@@ -73,7 +65,6 @@ shotsdf = rbind(premtest, laligatest)
 ```{r, echo=FALSE, results="hide", message=FALSE, warning=FALSE}
 # Drop irrelevant columns from our dataset (i.e. columns pertaining to non-shot related events like substitutions or passing).
 
-
 cleanshotsdf = shotsdf[c("location", "under_pressure", "type.name", "possession_team.name", "play_pattern.name", "team.id", "team.name", "player.id", "player.name", "position.name", "shot.statsbomb_xg", "shot.freeze_frame", "shot.first_time", "shot.one_on_one", "shot.aerial_won", "shot.technique.name", "shot.body_part.name", "shot.outcome.name", "shot.type.name", "match_id", "shot.open_goal", "shot.follows_dribble", "location.x", "location.y", "location.x.GK", "location.y.GK", "DistToGoal", "DistToKeeper", "AngleToGoal", "AngleToKeeper", "AngleDeviation", "DistSGK", "density", "density.incone", "distance.ToD1", "distance.ToD2", "AttackersBehindBall", "DefendersBehindBall", "DefendersInCone", "InCone.GK", "DefArea", "distance.ToD1.360", "distance.ToD2.360")]
 ```
 
@@ -101,12 +92,10 @@ cleanshotsdf$shot.technique.overheadkick <- ifelse((cleanshotsdf$shot.technique.
 cleanshotsdf$shot.technique.divingheader <- ifelse((cleanshotsdf$shot.technique.name == "Diving Header"), 1, 0)
 cleanshotsdf$shot.technique.lob <- ifelse((cleanshotsdf$shot.technique.name == "Lob"), 1, 0)
 
-
 cleanshotsdf$shot.body_part.leftfoot <- ifelse((cleanshotsdf$shot.body_part.name == "Left Foot"), 1, 0)
 cleanshotsdf$shot.body_part.rightfoot <- ifelse((cleanshotsdf$shot.body_part.name == "Right Foot"), 1, 0)
 cleanshotsdf$shot.body_part.head <- ifelse((cleanshotsdf$shot.body_part.name == "Head"), 1, 0)
 cleanshotsdf$shot.body_part.other <- ifelse((cleanshotsdf$shot.body_part.name == "Other"), 1, 0)
-
 
 cleanshotsdf$shot.open_goal <- ifelse(is.na(cleanshotsdf$shot.open_goal), 0, 1)
 
@@ -158,20 +147,6 @@ ggplot(friendlydf, aes(x = row_names, y = shot.results.in.goal)) +
                plot.title = element_text(hjust=0.5),
               axis.title.x = element_blank())
 ```
-
-
-## Data Source
-### Description of match data from StatsBomb
-### Overview of features within the data
-### Note the unbalanced nature of the data and what we will look for to ensure it does not negatively impact our results (High AUC, sum of xG roughly equals total goals scored)
-
-## Feature Engineering
-### Shot angle to norm (we want to know how much the angle deviates from directly in front of goal)
-### One hot encoding (preparing categorical variables for modeling)
-
-## Exploring Variables of Interest
-### Examining correlation with goals
-
 
 # Model Fitting
 
@@ -227,7 +202,6 @@ fill=TRUE)
 
 coef(cv.out)
 
-
 best_lambda = cv.out$lambda[which.min(cv.out$cvm)]
 best_lambda
 ```
@@ -257,7 +231,6 @@ fill=TRUE)
 
 coef(cv.out)
 
-
 best_lambda = cv.out$lambda[which.min(cv.out$cvm)]
 best_lambda
 ```
@@ -286,7 +259,6 @@ cat("Number of Zero Coefficients",sum(abs(coef(cv.out))<1e-8),
 fill=TRUE)
 
 coef(cv.out)
-
 
 best_lambda = cv.out$lambda[which.min(cv.out$cvm)]
 best_lambda
@@ -387,7 +359,6 @@ set.seed(12345)
 params_booster <- list(booster = 'gbtree', eta = 0.3, gamma = 0, max.depth = 4, subsample = 1, colsample_bytree = 1, min_child_weight = 1,
                        objective = "binary:logistic")
 
-
 bst.cv <- xgb.cv(data = as.matrix(trainshotsdf[c(2,13:15,21,22,27:43,45:47,48:50,53,54,56)]), 
               label = as.matrix(trainshotsdf[c(55)]), 
               params = params_booster,
@@ -412,20 +383,6 @@ xgboostpredictedxg <- predict(xgboostmod, as.matrix(testshotsdf[c(2,13:15,21,22,
 predictedxgdf <- cbind(predictedxgdf, xgboostpredictedxg)
 ```
 
-## Splitting of Data
-### 80/20 training/test split
-
-## Fitting Models
-### Full Logistic Regression Model
-#### We fit a logistic regression model that contains all shot related features, with no variable selection
-### LASSO, Ridge, and Elastic Net Logistic Regression Models
-#### We fit these penalized regressions in order to prevent model overfitting
-### Random Forest Models
-#### We fit these models with hope that in sacrificing model interpretability, we could achieve predictive accuracy
-### XGBoost Model
-#### We wanted to fit an XGBoost model to the data as it is an acclaimed model that seems to boast high predictive capability.
-
-
 # Model Evaluation
 
 ```{r, echo=FALSE, results="hide", message=FALSE, warning=FALSE}
@@ -444,7 +401,6 @@ colnames(statsdf) <- c("AUC", "Specificity", "Sensitivity", "Balanced Accuracy",
 rownames(statsdf) <- c("StatsBomb.xG", "Full.Logistic.Regression.xG", "LASSO.xG", "Ridge.xG",
                              "Elastic.Net.xG", "Bagging.xG", "Random.Forest.1.xG", "Random.Forest.2.xG", "XGBoost.xG")
 statsdf <- as.data.frame(t(statsdf))
-
 
 # 1
 roc_obj <- roc(data = evalplusdf , testshotsdf$shot.results.in.goal, StatsBomb.xG)
@@ -564,9 +520,6 @@ sum_xg_less_goals <- sum_xg - sum(abcd)
 statsdf[9] <- c(calc_auc, calc_spec, calc_sens, calc_bal_acc, sum_xg, sum_xg_less_goals)
 ```
 
-
-
-
 ```{r, echo=FALSE, message=FALSE, warning=FALSE, fig.align='center'}
 library(kableExtra)
 
@@ -574,22 +527,6 @@ as.data.frame(t(statsdf)) %>%
   kable(digits = c(3, 3, 3, 3, 1, 1), caption = "Model Evaluation Statistics", booktabs=T) %>%
   kable_styling(bootstrap_options = "striped", full_width = FALSE, latex_options="scale_down")
 ```
-
-
-
-
-
-
-
-## Diagnostic Statistics
-### AUC
-### F1-Score
-### Accuracy, Type I Error Rate, and Type II Error Rate
-### Sum total of xG vs Sum total goals scored
-
-## Comparison to StatsBomb xG
-### Performs just worse by AUC, F1-Score criteria
-
 
 # xG Model Uses
 
@@ -614,7 +551,6 @@ heatmap = heatmap%>%
 group_by(xbin, ybin) %>%
 mutate(xG = mean(shot.statsbomb_xg))
 ```
-
 
 ```{r, echo=FALSE, results="hide", message=FALSE, warning=FALSE}
 library(grid)
@@ -684,12 +620,10 @@ cleanmessidatadf$shot.technique.overheadkick <- ifelse((cleanmessidatadf$shot.te
 cleanmessidatadf$shot.technique.divingheader <- ifelse((cleanmessidatadf$shot.technique.name == "Diving Header"), 1, 0)
 cleanmessidatadf$shot.technique.lob <- ifelse((cleanmessidatadf$shot.technique.name == "Lob"), 1, 0)
 
-
 cleanmessidatadf$shot.body_part.leftfoot <- ifelse((cleanmessidatadf$shot.body_part.name == "Left Foot"), 1, 0)
 cleanmessidatadf$shot.body_part.rightfoot <- ifelse((cleanmessidatadf$shot.body_part.name == "Right Foot"), 1, 0)
 cleanmessidatadf$shot.body_part.head <- ifelse((cleanmessidatadf$shot.body_part.name == "Head"), 1, 0)
 cleanmessidatadf$shot.body_part.other <- ifelse((cleanmessidatadf$shot.body_part.name == "Other"), 1, 0)
-
 
 cleanmessidatadf$shot.open_goal <- ifelse(is.na(cleanmessidatadf$shot.open_goal), 0, 1)
 
@@ -719,7 +653,6 @@ for (i in 1:length(playerdf$player.name)) {
 library(gridExtra)
 library(scales)
 library(colorspace)
-
 
 stats <- data.frame(Category = c("Goals", "xG"), Value = c(36, 22.8))
 bar_colors <- c("#EDBB00", lighten("#EDBB00", amount = 0.5))
@@ -758,7 +691,6 @@ p3 <- ggplot(stats, aes(x = Category, y = Value, fill = Category)) +
   ylim(c(0,40))
 ```
 
-
 ```{r, echo=FALSE, results="hide", message=FALSE, warning=FALSE}
 stats <- data.frame(Category = c("Messi", "Neymar", "Suarez"), Value = c(36/22.8, 20/15.8, 16/12.2))
 bar_colors <- c("#EDBB00", "#004D98", "#A50044")
@@ -777,13 +709,3 @@ lay <- rbind(c(1,2,3),
              c(4,4,4))
 grid.arrange(p1, p2, p3, p4, layout_matrix = lay)
 ```
-
-
-
-
-# Recap
-
-## Overview of Results
-## Limits of study and possible areas of future exploration
-
-

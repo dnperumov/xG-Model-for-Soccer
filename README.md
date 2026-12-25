@@ -1,39 +1,41 @@
-# Soccer xG Prediction Model
+# Soccer Expected Goals (xG) Model
 
-## Project Summary
-In this project, we aim to build a model that predicts the **xG (expected goals)** of any given shot taken in a soccer match. xG is a statistic that quantifies how many goals a team could have reasonably expected to score based on the chances it created. This metric is essential for analyzing match performance, as it gives a more accurate picture of a team’s effectiveness than just looking at the final scoreline.
+Expected goals (xG) is the chance that a shot becomes a goal. This project estimates it from where the shot was taken, how it was hit, and who was in the way.
 
-For example, if a team wins 3-0 but trails in xG (e.g., 0.5 to 2.5), we can attribute the result to either luck or exceptional finishing, rather than dominance in play. By predicting xG, we can better understand how likely a shot is to result in a goal and use this to analyze team or player performance.
+**Result:** the best models here reached 0.811 AUC. StatsBomb's commercial model reached 0.826 on the same shots.
+
+## Results
+
+Tested on a held-out 20% of the shots.
+
+| Model | AUC | Total xG minus actual goals |
+| --- | ---: | ---: |
+| StatsBomb (benchmark) | 0.826 | -5.6 |
+| Logistic regression | 0.811 | -2.0 |
+| **LASSO logistic regression** | **0.811** | **-1.6** |
+| Elastic net | 0.811 | -1.6 |
+| Ridge | 0.810 | -1.5 |
+| XGBoost | 0.804 | 7.7 |
+| Random forest (best of two) | 0.793 | 28.1 |
+| Bagging | 0.781 | 40.1 |
+
+We picked LASSO. It matched the full model while dropping most of the features. The simpler models also beat the tree models here.
 
 ## Data
-The dataset used in this project is obtained from [StatsBomb](https://statsbomb.com/), a provider of detailed soccer data. The dataset contains thousands of match events, including detailed information on roughly **20,000 shots** across various seasons. From this data, we extracted relevant features related to each shot, such as:
 
-- **Distance to goal**
-- **Angle to goal**
-- **Number of defenders and attackers near the ball**
-- **Body part used for the shot**
-- **Type of assist leading to the shot**
-- And many more engineered features that we hypothesized would affect xG.
+About 20,000 shots from the 2015/16 Premier League and La Liga seasons, from [StatsBomb's free data](https://github.com/statsbomb/open-data). Penalties and free kicks are left out. Features include distance and angle to goal, defenders in the way, goalkeeper position, body part and shot technique.
 
-## Modeling Approach
-To estimate xG, we modeled each shot as a binary classification problem (goal vs. no goal) and used machine learning models that provide probability estimates. The models explored in this project include:
+## Limits
 
-- **Logistic Regression**
-- **Random Forest**
-- **XGBoost**
+- Two top leagues in one season, so it may not carry over to other levels.
+- It ignores who is shooting and who is in goal.
+- Only about 10% of shots are goals, so it is built to give probabilities, not yes/no calls.
 
-Each model was trained and evaluated to predict the likelihood of a goal based on the shot features, allowing us to calculate xG for each shot.
+## Files
 
-### Evaluation
-Our models were evaluated on their ability to provide accurate xG estimates, which were compared to the official xG values provided by StatsBomb. We found that our models could closely replicate these values, providing useful insights into shot quality.
+- [`xg_report.pdf`](xg_report.pdf): the full report
+- [`xg_model.Rmd`](xg_model.Rmd): the R code, from data download to evaluation
 
-## Practical Applications
+## Credits
 
-### Shot Selection Analysis
-We used our xG model to generate visualizations that highlight which types of shots are more likely to result in goals. These insights can help teams focus on creating opportunities that maximize xG and avoid taking low-probability shots.
-
-### Player Performance Analysis
-We applied the xG model to individual player shot data to assess shot quality, providing insights similar to those used by professional clubs in scouting and player evaluation.
-
-
-
+Team project for STOR 565 (Machine Learning) at UNC-Chapel Hill, December 2023, by Jarod Godwin, Dennis Perumov, Neo Zhu, Katie Dixon and Rawad Nasrallah. Data from StatsBomb.
